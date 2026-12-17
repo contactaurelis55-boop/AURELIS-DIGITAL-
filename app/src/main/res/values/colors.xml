@@ -1,0 +1,9 @@
+<resources>
+    <color name="aurelis_black">#080A0F</color>
+    <color name="aurelis_surface">#11151D</color>
+    <color name="aurelis_gold">#D8B66A</color>
+    <color name="aurelis_gold_light">#F5DEA0</color>
+    <color name="aurelis_blue">#14243A</color>
+    <color name="aurelis_text">#F7F1E5</color>
+    <color name="aurelis_muted">#A7A39A</color>
+</resources>

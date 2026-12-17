@@ -1,0 +1,15 @@
+<resources>
+    <style name="Theme.Aurelis" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/aurelis_gold</item>
+        <item name="colorOnPrimary">@color/aurelis_black</item>
+        <item name="colorSecondary">@color/aurelis_blue</item>
+        <item name="colorOnSecondary">@color/aurelis_text</item>
+        <item name="android:colorAccent">@color/aurelis_gold</item>
+        <item name="android:fontFamily">serif</item>
+        <item name="android:navigationBarColor">@color/aurelis_black</item>
+        <item name="android:statusBarColor">@color/aurelis_black</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowBackground">@color/aurelis_black</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

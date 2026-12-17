@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">AURÉLIS DIGITAL</string>
+    <string name="splash_tagline">The Future of Digital Experiences</string>
+    <string name="loading">Connecting securely</string>
+    <string name="offline_title">No Internet Connection</string>
+    <string name="offline_message">Reconnect to the internet to continue to AURÉLIS DIGITAL.</string>
+    <string name="timeout_title">Connection Timeout</string>
+    <string name="timeout_message">The connection took too long. Please try again.</string>
+    <string name="unavailable_title">Temporarily Unavailable</string>
+    <string name="unavailable_message">AURÉLIS DIGITAL is temporarily unavailable. Please try again shortly.</string>
+    <string name="retry">Retry</string>
+</resources>
