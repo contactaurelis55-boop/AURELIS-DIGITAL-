@@ -12,7 +12,9 @@ import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
+import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -25,7 +27,10 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -39,19 +44,27 @@ class MainActivity : AppCompatActivity() {
     private enum class ScreenState { SPLASH, LOADING, CONTENT, OFFLINE, TIMEOUT, UNAVAILABLE }
 
     private lateinit var root: FrameLayout
+    private lateinit var contentHost: FrameLayout
     private lateinit var swipeRefresh: SwipeRefreshLayout
     private lateinit var webView: WebView
+    private lateinit var toolbar: LinearLayout
+    private lateinit var bottomNavigation: LinearLayout
     private lateinit var statusLayer: LinearLayout
     private lateinit var statusTitle: TextView
     private lateinit var statusMessage: TextView
     private lateinit var statusButton: MaterialButton
     private lateinit var progress: CircularProgressIndicator
+    private lateinit var connectionDot: View
+    private lateinit var connectionLabel: TextView
+    private lateinit var backAction: View
+    private lateinit var forwardAction: View
     private lateinit var connectivityManager: ConnectivityManager
     private lateinit var splashView: SplashView
     private var screenState = ScreenState.SPLASH
     private var fileChooserCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private var wasOffline = false
     private var mainFrameUnavailable = false
+    private var textZoom = 100
 
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = fileChooserCallback ?: return@registerForActivityResult
@@ -69,6 +82,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (wasOffline || screenState == ScreenState.OFFLINE) {
                     wasOffline = false
+                    updateConnectionStatus(true)
                     loadWebsite()
                 }
             }
@@ -78,6 +92,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (!isConnected()) {
                     wasOffline = true
+                    updateConnectionStatus(false)
                     if (screenState != ScreenState.SPLASH) showStatus(ScreenState.OFFLINE)
                 }
             }
@@ -93,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         buildInterface()
         configureWebView()
         registerNetworkCallback()
+        updateConnectionStatus(isConnected())
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (::webView.isInitialized && webView.canGoBack()) {
@@ -108,6 +124,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildInterface() {
         root = FrameLayout(this).apply { setBackgroundColor(Color.rgb(8, 10, 15)) }
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(8, 10, 15))
+        }
+        toolbar = createToolbar()
+        shell.addView(toolbar, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(68)
+        ))
+
+        contentHost = FrameLayout(this).apply { setBackgroundColor(Color.rgb(8, 10, 15)) }
         swipeRefresh = SwipeRefreshLayout(this).apply {
             setColorSchemeColors(Color.rgb(216, 182, 106))
             setProgressBackgroundColorSchemeColor(Color.rgb(17, 21, 29))
@@ -118,12 +144,12 @@ class MainActivity : AppCompatActivity() {
             webView,
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
-        root.addView(
+        contentHost.addView(
             swipeRefresh,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
         statusLayer = createStatusLayer()
-        root.addView(
+        contentHost.addView(
             statusLayer,
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
@@ -133,10 +159,20 @@ class MainActivity : AppCompatActivity() {
             setIndicatorColor(Color.rgb(216, 182, 106))
             trackColor = Color.rgb(50, 42, 27)
         }
-        root.addView(
+        contentHost.addView(
             progress,
             FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER)
         )
+        shell.addView(contentHost, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+        bottomNavigation = createBottomNavigation()
+        shell.addView(bottomNavigation, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(76)
+        ))
+        root.addView(shell, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
         setContentView(root)
         showStatus(ScreenState.SPLASH)
         splashView = SplashView(this) {
@@ -148,6 +184,239 @@ class MainActivity : AppCompatActivity() {
             FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         )
     }
+
+    private fun createToolbar(): LinearLayout {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(8), dp(14), dp(8))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(17, 21, 29), Color.rgb(11, 14, 20))
+            ).apply {
+                setStroke(dp(1), Color.rgb(43, 39, 30))
+            }
+        }
+        val emblem = EmblemView(this).apply { reveal() }
+        bar.addView(emblem, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginEnd = dp(12)
+        })
+
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        brand.addView(TextView(this).apply {
+            text = "AURÉLIS"
+            setTextColor(Color.rgb(245, 222, 160))
+            textSize = 17f
+            letterSpacing = 0.13f
+            typeface = android.graphics.Typeface.create("serif", android.graphics.Typeface.BOLD)
+        })
+        brand.addView(TextView(this).apply {
+            text = "THE FUTURE OF DIGITAL EXPERIENCES"
+            setTextColor(Color.rgb(144, 143, 139))
+            textSize = 9f
+            letterSpacing = 0.12f
+        })
+        bar.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+
+        val secureBadge = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(9), dp(6), dp(9), dp(6))
+            background = roundedBackground(Color.rgb(24, 34, 31), dp(18), Color.rgb(48, 69, 54))
+        }
+        connectionDot = View(this).apply {
+            background = ovalBackground(Color.rgb(117, 207, 142))
+        }
+        secureBadge.addView(connectionDot, LinearLayout.LayoutParams(dp(6), dp(6)).apply {
+            marginEnd = dp(6)
+        })
+        connectionLabel = TextView(this).apply {
+            text = "ONLINE"
+            setTextColor(Color.rgb(182, 222, 183))
+            textSize = 9f
+            letterSpacing = 0.08f
+        }
+        secureBadge.addView(connectionLabel)
+        bar.addView(secureBadge, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, dp(30)
+        ).apply {
+            marginEnd = dp(5)
+        })
+
+        val options = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_more)
+            imageTintList = android.content.res.ColorStateList.valueOf(Color.rgb(216, 182, 106))
+            background = selectableBackground()
+            contentDescription = "More app options"
+            setOnClickListener { showOptionsMenu(it) }
+        }
+        bar.addView(options, LinearLayout.LayoutParams(dp(42), dp(42)))
+        return bar
+    }
+
+    private fun createBottomNavigation(): LinearLayout {
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(5), dp(8), dp(8))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.rgb(13, 17, 24), Color.rgb(8, 10, 15))
+            ).apply {
+                setStroke(dp(1), Color.rgb(43, 39, 30))
+            }
+        }
+        bar.addView(createNavigationItem("Home", R.drawable.ic_home, "Go to website home") {
+            webView.loadUrl(WEBSITE_URL)
+        }, navigationWeight())
+        backAction = createNavigationItem("Back", R.drawable.ic_back, "Go back") {
+            if (webView.canGoBack()) webView.goBack()
+        }
+        bar.addView(backAction, navigationWeight())
+        forwardAction = createNavigationItem("Forward", R.drawable.ic_forward, "Go forward") {
+            if (webView.canGoForward()) webView.goForward()
+        }
+        bar.addView(forwardAction, navigationWeight())
+        bar.addView(createNavigationItem("Refresh", R.drawable.ic_refresh, "Refresh website") {
+            loadWebsite()
+        }, navigationWeight())
+        bar.addView(createNavigationItem("Share", R.drawable.ic_share, "Share this page") {
+            shareCurrentPage()
+        }, navigationWeight())
+        updateNavigationActions()
+        return bar
+    }
+
+    private fun navigationWeight() = LinearLayout.LayoutParams(0, dp(60), 1f)
+
+    private fun createNavigationItem(
+        label: String,
+        icon: Int,
+        description: String,
+        action: () -> Unit
+    ): View {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            contentDescription = description
+            background = selectableBackground()
+            setOnClickListener { action() }
+
+            addView(ImageView(this@MainActivity).apply {
+                setImageResource(icon)
+                imageTintList = android.content.res.ColorStateList.valueOf(Color.rgb(216, 182, 106))
+                contentDescription = null
+            }, LinearLayout.LayoutParams(dp(22), dp(22)))
+            addView(TextView(this@MainActivity).apply {
+                text = label
+                setTextColor(Color.rgb(198, 193, 180))
+                textSize = 10f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(4)
+            })
+        }
+    }
+
+    private fun showOptionsMenu(anchor: View) {
+        PopupMenu(this, anchor).apply {
+            menu.add(Menu.NONE, MENU_SHARE, Menu.NONE, "Share this page")
+            menu.add(Menu.NONE, MENU_BROWSER, Menu.NONE, "Open in browser")
+            menu.add(Menu.NONE, MENU_TEXT_LARGER, Menu.NONE, "Increase text size")
+            menu.add(Menu.NONE, MENU_TEXT_SMALLER, Menu.NONE, "Decrease text size")
+            menu.add(Menu.NONE, MENU_TEXT_RESET, Menu.NONE, "Reset text size")
+            setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    MENU_SHARE -> shareCurrentPage()
+                    MENU_BROWSER -> openCurrentPageInBrowser()
+                    MENU_TEXT_LARGER -> adjustTextZoom(10)
+                    MENU_TEXT_SMALLER -> adjustTextZoom(-10)
+                    MENU_TEXT_RESET -> {
+                        textZoom = 100
+                        webView.settings.textZoom = textZoom
+                        Toast.makeText(this@MainActivity, "Text size reset", Toast.LENGTH_SHORT).show()
+                        true
+                    }
+                    else -> false
+                }
+            }
+            show()
+        }
+    }
+
+    private fun adjustTextZoom(change: Int): Boolean {
+        textZoom = (textZoom + change).coerceIn(80, 140)
+        webView.settings.textZoom = textZoom
+        Toast.makeText(this, "Text size: $textZoom%", Toast.LENGTH_SHORT).show()
+        return true
+    }
+
+    private fun shareCurrentPage(): Boolean {
+        val pageUrl = webView.url?.takeIf(NavigationPolicy::isTrustedWebsiteUrl) ?: WEBSITE_URL
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, pageUrl)
+        }
+        startActivity(Intent.createChooser(shareIntent, "Share AURÉLIS DIGITAL"))
+        return true
+    }
+
+    private fun openCurrentPageInBrowser(): Boolean {
+        val pageUrl = webView.url?.takeIf(NavigationPolicy::isTrustedWebsiteUrl) ?: WEBSITE_URL
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pageUrl)))
+            true
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "No browser is available.", Toast.LENGTH_SHORT).show()
+            false
+        }
+    }
+
+    private fun updateConnectionStatus(connected: Boolean) {
+        if (!::connectionDot.isInitialized) return
+        connectionDot.background = ovalBackground(
+            if (connected) Color.rgb(117, 207, 142) else Color.rgb(231, 143, 101)
+        )
+        connectionLabel.text = if (connected) "ONLINE" else "OFFLINE"
+        connectionLabel.setTextColor(
+            if (connected) Color.rgb(182, 222, 183) else Color.rgb(245, 177, 143)
+        )
+    }
+
+    private fun updateNavigationActions() {
+        if (!::backAction.isInitialized) return
+        backAction.isEnabled = webView.canGoBack()
+        backAction.alpha = if (backAction.isEnabled) 1f else 0.42f
+        forwardAction.isEnabled = webView.canGoForward()
+        forwardAction.alpha = if (forwardAction.isEnabled) 1f else 0.42f
+    }
+
+    private fun selectableBackground(): android.graphics.drawable.Drawable? {
+        val value = android.util.TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        return if (value.resourceId != 0) getDrawable(value.resourceId) else null
+    }
+
+    private fun roundedBackground(color: Int, radius: Int, stroke: Int): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = radius.toFloat()
+            setStroke(dp(1), stroke)
+        }
+
+    private fun ovalBackground(color: Int): GradientDrawable =
+        GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(color)
+        }
 
     private fun createStatusLayer(): LinearLayout {
         val layer = LinearLayout(this).apply {
@@ -245,6 +514,12 @@ class MainActivity : AppCompatActivity() {
                 statusLayer.visibility = View.GONE
                 progress.visibility = View.GONE
                 swipeRefresh.isRefreshing = false
+                updateNavigationActions()
+                animateAppChrome()
+            }
+
+            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                updateNavigationActions()
             }
 
             override fun onReceivedError(
@@ -327,8 +602,16 @@ class MainActivity : AppCompatActivity() {
         swipeRefresh.isRefreshing = false
         if (!isConnected()) {
             wasOffline = true
+            updateConnectionStatus(false)
             showStatus(ScreenState.OFFLINE)
             return
+        }
+
+        private fun animateAppChrome() {
+            toolbar.alpha = 0f
+            bottomNavigation.alpha = 0f
+            toolbar.animate().alpha(1f).setDuration(280L).start()
+            bottomNavigation.animate().alpha(1f).setDuration(280L).start()
         }
         screenState = ScreenState.LOADING
         statusLayer.visibility = View.GONE
@@ -413,5 +696,10 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val WEBSITE_URL = "https://aurelis-digital.romanempire4777.workers.dev/"
+        private const val MENU_SHARE = 1
+        private const val MENU_BROWSER = 2
+        private const val MENU_TEXT_LARGER = 3
+        private const val MENU_TEXT_SMALLER = 4
+        private const val MENU_TEXT_RESET = 5
     }
 }

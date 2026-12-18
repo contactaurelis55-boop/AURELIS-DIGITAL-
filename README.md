@@ -5,6 +5,9 @@ An Android WebView application for the existing AURÉLIS DIGITAL website. It doe
 ## Features
 
 - Full-screen, immersive website experience with persistent first-party cookies and WebView storage.
+- Premium native AURÉLIS header and quick-navigation dock for Home, Back, Forward, Refresh, and Share.
+- Options menu with open-in-browser and adjustable website text size.
+- Live online/offline indicator and animated native app chrome.
 - Branded animated launch, loading, offline, timeout, and website-unavailable screens.
 - Pull-to-refresh, Android back navigation, and automatic retry when connectivity returns.
 - Website-domain allowlist; other HTTPS/HTTP, Telegram, WhatsApp, mail, and telephone links open outside the WebView.
