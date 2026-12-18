@@ -607,12 +607,6 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        private fun animateAppChrome() {
-            toolbar.alpha = 0f
-            bottomNavigation.alpha = 0f
-            toolbar.animate().alpha(1f).setDuration(280L).start()
-            bottomNavigation.animate().alpha(1f).setDuration(280L).start()
-        }
         screenState = ScreenState.LOADING
         statusLayer.visibility = View.GONE
         progress.visibility = View.VISIBLE
@@ -621,6 +615,13 @@ class MainActivity : AppCompatActivity() {
         } else {
             webView.reload()
         }
+    }
+
+    private fun animateAppChrome() {
+        toolbar.alpha = 0f
+        bottomNavigation.alpha = 0f
+        toolbar.animate().alpha(1f).setDuration(280L).start()
+        bottomNavigation.animate().alpha(1f).setDuration(280L).start()
     }
 
     private fun showStatus(state: ScreenState) {
