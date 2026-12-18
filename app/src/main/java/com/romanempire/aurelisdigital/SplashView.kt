@@ -34,11 +34,10 @@ class SplashView(context: Context, private val onFinished: () -> Unit) : View(co
     private var phase = 0f
     private var animator: ValueAnimator? = null
     private var finished = false
-    private val emblem = EmblemView(context)
+    private val logo = AurelisLogoView(context)
 
     init {
         setBackgroundColor(0xFF080A0F.toInt())
-        emblem.reveal()
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 1700L
             interpolator = LinearInterpolator()
@@ -65,7 +64,7 @@ class SplashView(context: Context, private val onFinished: () -> Unit) : View(co
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val centerX = width / 2f
-        val centerY = height * 0.39f
+        val centerY = height * 0.43f
         val scale = minOf(width, height).toFloat()
         particles.forEach { particle ->
             val angle = Math.toRadians((particle.angle + phase * 90f * particle.speed).toDouble())
@@ -79,28 +78,24 @@ class SplashView(context: Context, private val onFinished: () -> Unit) : View(co
             )
         }
         paint.alpha = 255
-        val emblemSize = scale * 0.42f
-        emblem.measure(
-            MeasureSpec.makeMeasureSpec(emblemSize.toInt(), MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(emblemSize.toInt(), MeasureSpec.EXACTLY)
+        val logoSize = scale * 0.86f
+        logo.measure(
+            MeasureSpec.makeMeasureSpec(logoSize.toInt(), MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(logoSize.toInt(), MeasureSpec.EXACTLY)
         )
         canvas.save()
-        canvas.translate(centerX - emblemSize / 2f, centerY - emblemSize / 2f)
-        emblem.layout(0, 0, emblemSize.toInt(), emblemSize.toInt())
-        emblem.draw(canvas)
+        canvas.translate(centerX - logoSize / 2f, centerY - logoSize / 2f)
+        logo.layout(0, 0, logoSize.toInt(), logoSize.toInt())
+        logo.draw(canvas)
         canvas.restore()
 
-        paint.color = 0xFFF5DEA0.toInt()
-        paint.textAlign = Paint.Align.CENTER
-        paint.typeface = Typeface.create("serif", Typeface.BOLD)
-        paint.textSize = scale * 0.065f
-        canvas.drawText("AURÉLIS DIGITAL", centerX, height * 0.72f, paint)
         paint.color = 0xFFA7A39A.toInt()
+        paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-        paint.textSize = scale * 0.033f
-        canvas.drawText("THE FUTURE OF DIGITAL EXPERIENCES", centerX, height * 0.77f, paint)
+        paint.textSize = scale * 0.026f
+        canvas.drawText("THE FUTURE OF DIGITAL EXPERIENCES", centerX, height * 0.78f, paint)
         paint.color = 0xFF48381C.toInt()
-        paint.strokeWidth = scale * 0.004f
+        paint.strokeWidth = scale * 0.003f
         paint.strokeCap = Paint.Cap.ROUND
         canvas.drawLine(
             centerX - scale * 0.13f, height * 0.85f,

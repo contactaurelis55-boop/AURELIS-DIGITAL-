@@ -197,7 +197,7 @@ class MainActivity : AppCompatActivity() {
                 setStroke(dp(1), Color.rgb(43, 39, 30))
             }
         }
-        val emblem = EmblemView(this).apply { reveal() }
+        val emblem = AurelisLogoView(this)
         bar.addView(emblem, LinearLayout.LayoutParams(dp(42), dp(42)).apply {
             marginEnd = dp(12)
         })
@@ -426,8 +426,8 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(Color.rgb(8, 10, 15))
             visibility = View.GONE
         }
-        val emblem = EmblemView(this).apply { reveal() }
-        layer.addView(emblem, LinearLayout.LayoutParams(dp(128), dp(128)).apply {
+        val emblem = AurelisLogoView(this)
+        layer.addView(emblem, LinearLayout.LayoutParams(dp(184), dp(184)).apply {
             bottomMargin = dp(30)
         })
         val title = TextView(this).apply {

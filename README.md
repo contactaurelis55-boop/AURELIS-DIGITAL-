@@ -8,6 +8,7 @@ An Android WebView application for the existing AURÉLIS DIGITAL website. It doe
 - Premium native AURÉLIS header and quick-navigation dock for Home, Back, Forward, Refresh, and Share.
 - Options menu with open-in-browser and adjustable website text size.
 - Live online/offline indicator and animated native app chrome.
+- Gold-framed AD monogram, rising-chart motif, AURÉLIS DIGITAL wordmark, and crown/laurel artwork on the splash screen and app branding.
 - Branded animated launch, loading, offline, timeout, and website-unavailable screens.
 - Pull-to-refresh, Android back navigation, and automatic retry when connectivity returns.
 - Website-domain allowlist; other HTTPS/HTTP, Telegram, WhatsApp, mail, and telephone links open outside the WebView.
